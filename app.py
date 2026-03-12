@@ -155,7 +155,7 @@ def presentation():
     return render_template('presentation.html')
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=True)
 
     '''<h2>О проекте</h2>
                     <p>Разработано для хакатона</p>
