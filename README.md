@@ -7,19 +7,19 @@
 
 ```
 project/
-├── app.py                 # Основной серверный файл Flask
-├── templates/             # HTML шаблоны
-│   ├── index.html        # Главная страница с формой и редактором
-│   └── presentation.html  # Страница просмотра презентации
-├── static/                # Статические файлы
-│   ├── style.css         # Стили оформления
-│   ├── script.js         # Клиентская логика
-│   ├── icon.png          # Иконка пустого состояния
-│   ├── error.png         # Иконка ошибки
-│   ├── warning.png       # Иконка предупреждения
-│   ├── edit.png          # Иконка редактирования
-│   └── info.png          # Иконка информации
-└── README.md             # Документация проекта
+├── app.py                 
+├── templates/             
+│   ├── index.html        
+│   └── presentation.html  
+├── static/               
+│   ├── style.css        
+│   ├── script.js         
+│   ├── icon.png         
+│   ├── error.png        
+│   ├── warning.png       
+│   ├── edit.png          
+│   └── info.png          
+└── README.md            
 ```
 
 ## Серверная часть (Python/Flask)
@@ -157,6 +157,8 @@ project/
 - Библиотека Flask
 - Библиотека OpenAI 
 - Интернет-соединение для загрузки шрифтов и Reveal.js
+
+#### Пароль требуется только в веб-версии.
 
 ## Установка и запуск
 
