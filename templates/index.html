@@ -86,6 +86,8 @@
                         <li>Yandex Cloud</li>
                     </ul>
                     <br>
+                    <p style="color: #555; font-size: 0.9em;">Приложение размещено на хостинге Replit.</p>
+                    <br>
                     <button class="btn-accent" onclick="closeInfoModal()">Закрыть</button>
                 </div>
             </div>
@@ -154,6 +156,39 @@
             <button class="btn-accent" onclick="closeConfigError()">Понятно</button>
         </div>
     </div>
+
+    <!-- Password modal -->
+    <div id="passwordModal" class="overlay" style="z-index: 9999; background: rgba(0,0,0,0.7);">
+        <div class="modal" style="max-width: 360px; text-align: center;">
+            <h2 style="margin-bottom: 16px;">Введите пароль</h2>
+            <input type="password" id="passwordInput" placeholder="Пароль..." style="width: 100%; padding: 10px 14px; border: 1.5px solid #d1d1d6; border-radius: 10px; font-size: 1em; margin-bottom: 12px; box-sizing: border-box; outline: none;">
+            <p id="passwordError" style="color: #b30000; font-size: 0.88em; margin-bottom: 10px; display: none;">Неверный пароль</p>
+            <button class="btn-accent" onclick="checkPassword()">Войти</button>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        const input = document.getElementById('passwordInput');
+        if (input) {
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') checkPassword();
+            });
+        }
+    })();
+
+    function checkPassword() {
+        const input = document.getElementById('passwordInput');
+        const error = document.getElementById('passwordError');
+        if (input.value === 'itcube-app') {
+            document.getElementById('passwordModal').classList.add('hidden');
+        } else {
+            input.value = '';
+            error.style.display = 'block';
+            input.focus();
+        }
+    }
+    </script>
 
     <script>
     // Проверка статуса инициализации при загрузке страницы
