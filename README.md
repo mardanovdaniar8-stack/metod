@@ -168,7 +168,7 @@ project/
    ```bash
    pip install flask openai
    ```
-4. Заменить API ключ в файле (`app.py`) на свой
+4. Заменить API ключ в файле `app.py` на свой
 5. Запустить приложение:
    ```bash
    python app.py
