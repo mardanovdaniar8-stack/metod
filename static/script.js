@@ -127,6 +127,9 @@ function closeError() {
 }
 
 async function handleStart() {
+    if (typeof isAuthenticated !== 'undefined' && !isAuthenticated) {
+        return;
+    }
     const theme = document.getElementById('themeInput').value.trim();
     if (!theme) {
         showError('Введите тему занятия');
