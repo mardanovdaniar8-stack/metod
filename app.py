@@ -6,9 +6,9 @@ from flask import Flask, render_template, request, jsonify, send_from_directory
 app = Flask(__name__)
 
 client = openai.OpenAI(
-    api_key='AQVNyYQhSb57TAI0Zf-H8hZOjkkIpx6DjLHIgcTh',
-    base_url="https://rest-assistant.api.cloud.yandex.net/v1",
-    project="b1g7p9cmphelq7oc043l"
+    api_key='insert here',
+    base_url="insert here",
+    project="insert here"
 )
 
 def send_prompt(prompt):
@@ -163,4 +163,5 @@ if __name__ == '__main__':
                     <ul class="modal-list">
                         <li></li>
                         <li></li>
+
                     </ul>'''
