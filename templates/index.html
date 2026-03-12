@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Метод.Конструктор</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <div class="brand">
+                <h1><span>Конструктор</span></h1>
+                <button class="info-btn" onclick="openInfoModal()">ⓘ</button>
+            </div>
+
+            <div class="control-group">
+                <label>Тема занятия</label>
+                <div class="input-wrapper">
+                    <textarea id="themeInput" rows="1" placeholder="Введите тему..." oninput="autoExpand(this)"></textarea>
+                    <button class="dropdown-btn" onclick="togglePresets('themePresets')">▼</button>
+                    <div id="themePresets" class="presets-menu hidden">
+                        <div onclick="setTheme('Традиции кочевников')">Традиции кочевников</div>
+                        <div onclick="setTheme('Костюмы Поволжья')">Костюмы Поволжья</div>
+                        <div onclick="setTheme('Народные праздники')">Народные праздники</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>Аудитория</label>
+                <div class="input-wrapper" onclick="togglePresets('audiencePresets')">
+                    <div class="dropdown-value" id="audienceValue">Начальная школа (1-4 классы)</div>
+                    <button class="dropdown-btn" onclick="event.stopPropagation(); togglePresets('audiencePresets')">▼</button>
+                    <div id="audiencePresets" class="presets-menu hidden">
+                        <div onclick="setAudience('Начальная школа (1-4 классы)', event)">Начальная школа (1-4 классы)</div>
+                        <div onclick="setAudience('Средние классы (5-9 классы)', event)">Средние классы (5-9 классы)</div>
+                        <div onclick="setAudience('Старшеклассники', event)">Старшеклассники</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>Длительность</label>
+                <div class="input-wrapper" onclick="togglePresets('durationPresets')">
+                    <div class="dropdown-value" id="durationValue">30 минут</div>
+                    <button class="dropdown-btn" onclick="event.stopPropagation(); togglePresets('durationPresets')">▼</button>
+                    <div id="durationPresets" class="presets-menu hidden">
+                        <div onclick="setDuration('15 минут', event)">15 минут</div>
+                        <div onclick="setDuration('30 минут', event)">30 минут</div>
+                        <div onclick="setDuration('45 минут', event)">45 минут</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>Инструментарий</label>
+                <div class="tools-grid">
+                    <label class="tool-chip"><input type="checkbox" value="Смартфоны учеников"><span>Смартфоны учеников</span></label>
+                    <label class="tool-chip"><input type="checkbox" value="Викторина"><span>Викторина</span></label>
+                    <label class="tool-chip"><input type="checkbox" value="Экран"><span>Экран</span></label>
+                    <label class="tool-chip"><input type="checkbox" value="Раздаточный материал"><span>Раздаточный материал</span></label>
+                </div>
+            </div>
+
+            <button class="main-button" onclick="handleStart()">Создать сценарий</button>
+        </aside>
+
+        <main class="main-area">
+            <div id="loader" class="overlay hidden">
+                <div class="spinner"></div>
+                <p id="loaderText">Проектируем занятие...</p>
+            </div>
+
+            <div id="infoModal" class="overlay hidden">
+                <div class="modal">
+
+                    <p class="tech-stack">В разработке использовались:</p>
+                    <ul class="modal-list">
+                        <li>Python</li>
+                        <li>Flask</li>
+                        <li>HTML</li>
+                        <li>JS</li>
+                        <li>CSS</li>
+                        <li>Yandex Cloud</li>
+                    </ul>
+                    <br>
+                    <button class="btn-accent" onclick="closeInfoModal()">Закрыть</button>
+                </div>
+            </div>
+
+            <div id="suggestBox" class="overlay hidden">
+                <div class="modal">
+                    <h2>Уточните направление</h2>
+                    <p>Выберите один из вариантов или дополните свой</p>
+                    <div id="options" class="pill-container"></div>
+                    <div class="divider"><span>или</span></div>
+                    <textarea id="customTheme" placeholder="Ваши дополнения..."></textarea>
+                    <button class="btn-accent" onclick="applyCustom()">Применить</button>
+                </div>
+            </div>
+
+            <div id="errorBox" class="overlay hidden">
+                <div class="modal error-modal">
+                    <h2>
+                        <img src="/static/error.png" alt="error" style="width: 24px; height: 24px; vertical-align: middle; margin-right: 8px;">
+                        Ошибка
+                    </h2>
+                    <p id="errorMessage"></p>
+                    <button class="btn-accent" onclick="closeError()">Понятно</button>
+                </div>
+            </div>
+
+            <div id="emptyState" class="empty-state">
+                <img src="/static/icon.png" alt="icon" class="empty-icon">
+                <h2>Нет сценария</h2>
+                <p class="light-text">Но давайте сгенерируем!</p>
+            </div>
+
+            <div id="resultCard" class="result-card hidden">
+                <div class="card-header">
+                    <span>Сценарий готов</span>
+                    <button class="print-btn" onclick="window.print()">Печать в PDF</button>
+                </div>
+                <div id="scenarioBody" class="scenario-text"></div>
+            </div>
+        </main>
+    </div>
+    <!-- Модальное окно ошибки конфигурации -->
+    <div id="configErrorModal" class="overlay hidden">
+        <div class="modal error-modal">
+            <h2>
+                <img src="/static/error.png" alt="error" style="width: 24px; height: 24px; vertical-align: middle; margin-right: 8px;">
+                Ошибка конфигурации
+            </h2>
+            <div style="text-align: left; margin: 20px 0;">
+                <p style="color: #b30000; margin-bottom: 10px;">Не удалось загрузить API ключи:</p>
+                <ul style="color: #666; list-style: disc; padding-left: 20px;" id="error-list">
+                    <!-- Ошибки будут вставлены динамически -->
+                </ul>
+                <p style="margin-top: 15px; padding: 10px; background: #f5f5f7; border-radius: 8px;">
+                    <strong>Решение:</strong><br>
+                    1. Откройте <code>keys.txt</code> в папке проекта<br>
+                    2. Добавьте в него ключи<br>
+                    <code style="display: block; margin: 10px 0; padding: 10px; background: #fff; border-radius: 5px; white-space: pre-wrap;">
+    YANDEX_API_KEY=ваш_api_ключ
+    YANDEX_FOLDER_ID=ваш_folder_id
+    YANDEX_PROJECT_ID=ваш_project_id
+                    </code>
+                    3. Перезапустите приложение
+                </p>
+            </div>
+            <button class="btn-accent" onclick="closeConfigError()">Понятно</button>
+        </div>
+    </div>
+
+    <script>
+    // Проверка статуса инициализации при загрузке страницы
+    document.addEventListener('DOMContentLoaded', function() {
+        fetch('/check_init_status')
+            .then(response => response.json())
+            .then(data => {
+                if (!data.success) {
+                    showConfigError(data.errors);
+                }
+            })
+            .catch(err => console.warn('Ошибка проверки конфигурации:', err));
+    });
+
+    function showConfigError(errors) {
+        const modal = document.getElementById('configErrorModal');
+        if (!modal) return;
+
+        // Вставляем ошибки в список
+        const errorList = document.getElementById('error-list');
+        if (errorList && errors && errors.length > 0) {
+            errorList.innerHTML = '';
+            errors.forEach(error => {
+                const li = document.createElement('li');
+                li.style.marginBottom = '5px';
+                li.textContent = error;
+                errorList.appendChild(li);
+            });
+        }
+
+        modal.classList.remove('hidden');
+        if (typeof lockScroll === 'function') {
+            lockScroll();
+        }
+    }
+
+    function closeConfigError() {
+        const modal = document.getElementById('configErrorModal');
+        if (modal) {
+            modal.classList.add('hidden');
+            if (typeof unlockScroll === 'function') {
+                unlockScroll();
+            }
+        }
+    }
+    </script>
+    <script src="/static/script.js"></script>
+</body>
+</html>
