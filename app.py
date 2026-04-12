@@ -6,9 +6,9 @@ from flask import Flask, render_template, request, jsonify, send_from_directory
 app = Flask(__name__)
 
 client = openai.OpenAI(
-    api_key='AQVNyYQhSb57TAI0Zf-H8hZOjkkIpx6DjLHIgcTh',
+    api_key='',
     base_url="https://rest-assistant.api.cloud.yandex.net/v1",
-    project="b1g7p9cmphelq7oc043l"
+    project=""
 )
 
 def send_prompt(prompt):
