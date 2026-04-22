@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Редактор Маршрутов Самарской Области</title>
+    <style>
+        :root {
+            --primary-color: #b7472a; /* Цвет бренда Самары/культуры */
+            --ribbon-bg: #f3f3f3;
+            --ribbon-border: #d9d9d9;
+            --panel-bg: #ffffff;
+            --text-color: #333;
+            --selected-item: #cce8ff;
+            --border-color: #ccc;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background-color: #eef2f5;
+        }
+
+        /* --- RIBBON MENU (Вкладки как в PowerPoint) --- */
+        .ribbon-container {
+            background-color: var(--ribbon-bg);
+            border-bottom: 1px solid var(--ribbon-border);
+            display: flex;
+            flex-direction: column;
+            height: 140px;
+            user-select: none;
+        }
+
+        .tabs {
+            display: flex;
+            padding: 5px 10px 0;
+            background: #fff;
+        }
+
+        .tab-btn {
+            padding: 8px 16px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            border-radius: 4px 4px 0 0;
+            font-size: 14px;
+            color: #444;
+        }
+
+        .tab-btn:hover {
+            background-color: #f9f9f9;
+        }
+
+        .tab-btn.active {
+            background-color: var(--ribbon-bg);
+            border-color: var(--ribbon-border);
+            border-bottom-color: var(--ribbon-bg);
+            font-weight: bold;
+            color: var(--primary-color);
+            z-index: 2;
+        }
+
+        .ribbon-content {
+            display: none;
+            padding: 10px;
+            flex: 1;
+            gap: 15px;
+            align-items: flex-start;
+            border-top: 1px solid var(--ribbon-border);
+            background-color: var(--ribbon-bg);
+        }
+
+        .ribbon-content.active {
+            display: flex;
+        }
+
+        .ribbon-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-right: 1px solid #ddd;
+            padding-right: 15px;
+            height: 100%;
+            justify-content: space-between;
+        }
+
+        .ribbon-group:last-child {
+            border-right: none;
+        }
+
+        .group-label {
+            font-size: 11px;
+            color: #666;
+            margin-top: auto;
+        }
+
+        .tool-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 60px;
+            height: 50px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            border-radius: 3px;
+            font-size: 12px;
+            text-align: center;
+            margin-bottom: 2px;
+        }
+
+        .tool-btn:hover {
+            background-color: #e6e6e6;
+            border-color: #adadad;
+        }
+
+        .tool-icon {
+            font-size: 20px;
+            margin-bottom: 4px;
+            color: #444;
+        }
+
+        /* --- MAIN WORKSPACE --- */
+        .workspace {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Slide Navigator (Left) */
+        .slide-nav {
+            width: 200px;
+            background: #fff;
+            border-right: 1px solid var(--border-color);
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .slide-thumb {
+            width: 100%;
+            aspect-ratio: 16/9;
+            border: 1px solid #ccc;
+            background: #fff;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #999;
+        }
+
+        .slide-thumb.active {
+            border: 2px solid var(--primary-color);
+            box-shadow: 0 0 5px rgba(0,0,0,0.2);
+        }
+
+        .slide-thumb span {
+            position: absolute;
+            bottom: 2px;
+            left: 2px;
+            background: rgba(0,0,0,0.5);
+            color: #fff;
+            padding: 1px 4px;
+            border-radius: 2px;
+        }
+
+        /* Canvas Area (Center) */
+        .canvas-area {
+            flex: 1;
+            background: #e0e0e0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: auto;
+        }
+
+        #slide-canvas {
+            width: 960px; /* 16:9 approx */
+            height: 540px;
+            background: #fff;
+            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+            transform-origin: center center;
+        }
+
+        /* Draggable Objects on Canvas */
+        .canvas-object {
+            position: absolute;
+            border: 1px dashed transparent;
+            cursor: move;
+            user-select: none;
+        }
+
+        .canvas-object.selected {
+            border: 1px dashed #0078d7;
+            box-sizing: border-box;
+        }
+
+        .canvas-object.selected::after {
+            content: '';
+            position: absolute;
+            top: -5px; left: -5px; right: -5px; bottom: -5px;
+            border: 1px solid #0078d7;
+            pointer-events: none;
+        }
+
+        /* Properties Panel (Right) */
+        .properties-panel {
+            width: 300px;
+            background: #fff;
+            border-left: 1px solid var(--border-color);
+            padding: 10px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .prop-section {
+            border: 1px solid #eee;
+            padding: 10px;
+            border-radius: 4px;
+        }
+
+        .prop-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 13px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 4px;
+        }
+
+        .prop-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+            font-size: 12px;
+        }
+
+        .prop-input {
+            width: 60px;
+            padding: 2px;
+            border: 1px solid #ccc;
+            border-radius: 2px;
+        }
+
+        /* Animation Timeline (Bottom) */
+        .timeline-panel {
+            height: 200px;
+            background: #f9f9f9;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .timeline-toolbar {
+            height: 30px;
+            background: #eee;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 10px;
+        }
+
+        .timeline-content {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .keyframe-track {
+            flex: 1;
+            position: relative;
+            background: #fff;
+            border-right: 1px solid #eee;
+            padding: 10px;
+        }
+
+        .graph-editor {
+            width: 300px;
+            background: #222;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-left: 1px solid #444;
+        }
+
+        #bezier-canvas {
+            background: #333;
+            border: 1px solid #555;
+            cursor: crosshair;
+        }
+
+        /* Modal for Preview */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            width: 80%;
+            height: 80%;
+            background: #fff;
+            position: relative;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 10px; right: 10px;
+            color: #fff;
+            font-size: 24px;
+            cursor: pointer;
+            z-index: 1001;
+        }
+
+        /* Interactive Elements Styles */
+        .quiz-option {
+            padding: 5px 10px;
+            border: 1px solid #ccc;
+            margin: 2px 0;
+            cursor: pointer;
+            background: #f9f9f9;
+        }
+        .quiz-option:hover { background: #eef; }
+        .quiz-option.correct { background: #d4edda; border-color: #c3e6cb; }
+        .quiz-option.wrong { background: #f8d7da; border-color: #f5c6cb; }
+
+        .panorama-view {
+            width: 100%; height: 100%;
+            background: #333;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .panorama-img {
+            width: 200%; height: 100%;
+            background: linear-gradient(90deg, red, yellow, green, blue);
+            position: absolute;
+            left: 0;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- RIBBON -->
+    <div class="ribbon-container">
+        <div class="tabs">
+            <div class="tab-btn active" onclick="switchTab('home')">Главная</div>
+            <div class="tab-btn" onclick="switchTab('insert')">Вставка</div>
+            <div class="tab-btn" onclick="switchTab('transitions')">Переходы</div>
+            <div class="tab-btn" onclick="switchTab('animation')">Анимация</div>
+            <div class="tab-btn" onclick="switchTab('settings')">Настройки</div>
+        </div>
+
+        <!-- HOME TAB -->
+        <div id="tab-home" class="ribbon-content active">
+            <div class="ribbon-group">
+                <div class="tool-btn" onclick="addSlide()">
+                    <span class="tool-icon">📄</span>
+                    <span>Новый слайд</span>
+                </div>
+                <div class="tool-btn" onclick="deleteSlide()">
+                    <span class="tool-icon">🗑️</span>
+                    <span>Удалить</span>
+                </div>
+                <div class="group-label">Слайды</div>
+            </div>
+            <div class="ribbon-group">
+                <div class="tool-btn" onclick="formatBold()">
+                    <span class="tool-icon"><b>B</b></span>
+                    <span>Жирный</span>
+                </div>
+                <div class="tool-btn" onclick="formatItalic()">
+                    <span class="tool-icon"><i>I</i></span>
+                    <span>Курсив</span>
+                </div>
+                <div class="group-label">Шрифт</div>
+            </div>
+        </div>
+
+        <!-- INSERT TAB -->
+        <div id="tab-insert" class="ribbon-content">
+            <div class="ribbon-group">
+                <div class="tool-btn" onclick="addTextObject()">
+                    <span class="tool-icon">T</span>
+                    <span>Текст</span>
+                </div>
+                <div class="tool-btn" onclick="addImageObject()">
+                    <span class="tool-icon">🖼️</span>
+                    <span>Изображение</span>
+                </div>
+                <div class="tool-btn" onclick="addShape('rect')">
+                    <span class="tool-icon">⬜</span>
+                    <span>Фигура</span>
+                </div>
+                <div class="group-label">Элементы</div>
+            </div>
+            <div class="ribbon-group">
+                <div class="tool-btn" onclick="addQuizObject()">
+                    <span class="tool-icon">❓</span>
+                    <span>Викторина</span>
+                </div>
+                <div class="tool-btn" onclick="addPanoramaObject()">
+                    <span class="tool-icon">🌐</span>
+                    <span>Панорама</span>
+                </div>
+                <div class="tool-btn" onclick="addDraggableObject()">
+                    <span class="tool-icon">✋</span>
+                    <span>Перетаскиваемый</span>
+                </div>
+                <div class="group-label">Интерактив</div>
+            </div>
+        </div>
+
+        <!-- TRANSITIONS TAB -->
+        <div id="tab-transitions" class="ribbon-content">
+            <div class="ribbon-group">
+                <div class="tool-btn" onclick="setTransition('none')">
+                    <span class="tool-icon">🚫</span>
+                    <span>Нет</span>
+                </div>
+                <div class="tool-btn" onclick="setTransition('fade')">
+                    <span class="tool-icon">🌫️</span>
+                    <span>Растворение</span>
+                </div>
+                <div class="tool-btn" onclick="setTransition('slide')">
+                    <span class="tool-icon">➡️</span>
+                    <span>Сдвиг</span>
+                </div>
+                <div class="tool-btn" onclick="setTransition('zoom')">
+                    <span class="tool-icon">🔍</span>
+                    <span>Масштаб</span>
+                </div>
+                <div class="group-label">Эффекты</div>
+            </div>
+        </div>
+
+        <!-- ANIMATION TAB -->
+        <div id="tab-animation" class="ribbon-content">
+            <div class="ribbon-group">
+                <div class="tool-btn" onclick="addKeyframe()">
+                    <span class="tool-icon">💎</span>
+                    <span>Добавить ключ</span>
+                </div>
+                <div class="tool-btn" onclick="clearAnimations()">
+                    <span class="tool-icon">🧹</span>
+                    <span>Очистить</span>
+                </div>
+                <div class="group-label">Кейфреймы</div>
+            </div>
+            <div class="ribbon-group">
+                <div style="font-size: 11px; text-align: center;">
+                    Используйте график ниже для настройки кривой скорости
+                </div>
+                <div class="group-label">Графики</div>
+            </div>
+        </div>
+
+        <!-- SETTINGS TAB -->
+        <div id="tab-settings" class="ribbon-content">
+            <div class="ribbon-group">
+                <div class="tool-btn" onclick="document.getElementById('font-upload').click()">
+                    <span class="tool-icon">🔤</span>
+                    <span>Загрузить шрифт</span>
+                </div>
+                <input type="file" id="font-upload" accept=".ttf,.otf,.woff" style="display:none" onchange="loadFont(this)">
+                <div class="group-label">Шрифты</div>
+            </div>
+            <div class="ribbon-group">
+                <div class="tool-btn" onclick="saveProject()">
+                    <span class="tool-icon">💾</span>
+                    <span>Сохранить</span>
+                </div>
+                <div class="tool-btn" onclick="document.getElementById('project-load').click()">
+                    <span class="tool-icon">📂</span>
+                    <span>Открыть</span>
+                </div>
+                <input type="file" id="project-load" accept=".json" style="display:none" onchange="loadProject(this)">
+                <div class="group-label">Файл</div>
+            </div>
+            <div class="ribbon-group">
+                <div class="tool-btn" onclick="startPreview()" style="background:#e6f7ff; border-color:#1890ff;">
+                    <span class="tool-icon">▶️</span>
+                    <span>Просмотр</span>
+                </div>
+                <div class="group-label">Старт</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- WORKSPACE -->
+    <div class="workspace">
+        <!-- Slide Nav -->
+        <div class="slide-nav" id="slide-nav">
+            <!-- Thumbnails generated by JS -->
+        </div>
+
+        <!-- Canvas -->
+        <div class="canvas-area">
+            <div id="slide-canvas">
+                <!-- Objects rendered here -->
+            </div>
+        </div>
+
+        <!-- Properties -->
+        <div class="properties-panel">
+            <div class="prop-section">
+                <div class="prop-title">Свойства объекта</div>
+                <div id="obj-properties" style="display:none;">
+                    <div class="prop-row">
+                        <label>X:</label> <input type="number" class="prop-input" id="prop-x" onchange="updateProp('x', this.value)">
+                    </div>
+                    <div class="prop-row">
+                        <label>Y:</label> <input type="number" class="prop-input" id="prop-y" onchange="updateProp('y', this.value)">
+                    </div>
+                    <div class="prop-row">
+                        <label>Ширина:</label> <input type="number" class="prop-input" id="prop-w" onchange="updateProp('width', this.value)">
+                    </div>
+                    <div class="prop-row">
+                        <label>Высота:</label> <input type="number" class="prop-input" id="prop-h" onchange="updateProp('height', this.value)">
+                    </div>
+                    <div class="prop-row">
+                        <label>Текст:</label> <input type="text" class="prop-input" id="prop-text" style="width: 100px;" onchange="updateProp('content', this.value)">
+                    </div>
+                    <div class="prop-row">
+                        <label>Цвет:</label> <input type="color" id="prop-color" onchange="updateProp('color', this.value)" style="border:none; width: 30px;">
+                    </div>
+                </div>
+                <div id="no-obj-msg" style="font-size: 12px; color: #999;">Выберите объект на слайде</div>
+            </div>
+
+            <div class="prop-section">
+                <div class="prop-title">Анимация объекта</div>
+                <div id="anim-properties" style="display:none;">
+                    <div class="prop-row">
+                        <label>Длительность (мс):</label> <input type="number" class="prop-input" id="anim-duration" value="1000" onchange="updateAnimProp('duration', this.value)">
+                    </div>
+                    <div class="prop-row">
+                        <label>Задержка (мс):</label> <input type="number" class="prop-input" id="anim-delay" value="0" onchange="updateAnimProp('delay', this.value)">
+                    </div>
+                    <small>Кривая Безье настраивается в таймлайне</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TIMELINE -->
+    <div class="timeline-panel">
+        <div class="timeline-toolbar">
+            <span>Таймлайн анимации</span>
+            <button onclick="playAnimationPreview()">▶ Предпросмотр анимации</button>
+        </div>
+        <div class="timeline-content">
+            <div class="keyframe-track" id="keyframe-track">
+                <!-- Keyframes visualizer -->
+                <div style="font-size: 12px; color: #666; padding: 10px;">Добавьте объект и нажмите "Добавить ключ" во вкладке Анимация</div>
+            </div>
+            <div class="graph-editor">
+                <div style="margin-bottom: 5px; font-size: 12px;">График скорости (Bezier)</div>
+                <canvas id="bezier-canvas" width="280" height="100"></canvas>
+                <div style="font-size: 10px; margin-top: 5px;">Кликните для изменения кривой</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PREVIEW MODAL -->
+    <div id="preview-modal" class="modal">
+        <span class="close-modal" onclick="closePreview()">&times;</span>
+        <div class="modal-content" id="preview-content" style="background: black; display: flex; justify-content: center; align-items: center;">
+            <!-- Preview canvas injected here -->
+            <div id="preview-slide" style="width: 960px; height: 540px; background: white; position: relative; overflow: hidden;"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA STRUCTURE ---
+        let project = {
+            slides: [],
+            fonts: [],
+            currentSlideIndex: 0
+        };
+
+        let selectedObjectId = null;
+        let selectedSlideIndex = 0;
+        
+        // Bezier Curve State (P1, P2) normalized 0-1
+        let bezierControlPoints = { x1: 0.25, y1: 0.1, x2: 0.25, y2: 1.0 }; 
+
+        // --- INITIALIZATION ---
+        function init() {
+            addSlide(); // Create first slide
+            renderSlideNav();
+            renderCanvas();
+            initBezierEditor();
+        }
+
+        // --- TABS LOGIC ---
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.ribbon-content').forEach(c => c.classList.remove('active'));
+            
+            // Find button by onclick text roughly or index, simpler:
+            const tabs = ['home', 'insert', 'transitions', 'animation', 'settings'];
+            document.querySelectorAll('.tab-btn')[tabs.indexOf(tabName)].classList.add('active');
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+        }
+
+        // --- SLIDE MANAGEMENT ---
+        function addSlide() {
+            const newSlide = {
+                id: Date.now(),
+                objects: [],
+                transition: 'none'
+            };
+            project.slides.push(newSlide);
+            selectedSlideIndex = project.slides.length - 1;
+            renderSlideNav();
+            renderCanvas();
+        }
+
+        function deleteSlide() {
+            if (project.slides.length <= 1) return alert("Нельзя удалить единственный слайд");
+            project.slides.splice(selectedSlideIndex, 1);
+            selectedSlideIndex = Math.max(0, selectedSlideIndex - 1);
+            renderSlideNav();
+            renderCanvas();
+        }
+
+        function selectSlide(index) {
+            selectedSlideIndex = index;
+            selectedObjectId = null;
+            renderSlideNav();
+            renderCanvas();
+            updatePropertiesPanel();
+        }
+
+        function setTransition(type) {
+            project.slides[selectedSlideIndex].transition = type;
+            alert(`Переход "${type}" установлен для текущего слайда`);
+        }
+
+        // --- OBJECT MANAGEMENT ---
+        function createBaseObject(type, content = '') {
+            return {
+                id: Date.now() + Math.random(),
+                type: type,
+                x: 50,
+                y: 50,
+                width: 200,
+                height: 100,
+                content: content,
+                color: '#000000',
+                backgroundColor: 'transparent',
+                animation: {
+                    duration: 1000,
+                    delay: 0,
+                    keyframes: [], // { time: 0-100, x, y, scale, opacity }
+                    bezier: { ...bezierControlPoints }
+                },
+                isDraggable: false,
+                quizData: null,
+                panoramaOffset: 0
+            };
+        }
+
+        function addTextObject() {
+            const obj = createBaseObject('text', 'Новый текст');
+            obj.width = 150;
+            obj.height = 40;
+            addObjectToSlide(obj);
+        }
+
+        function addImageObject() {
+            const url = prompt("Введите URL изображения или оставьте пустым для заглушки:", "https://via.placeholder.com/300x200?text=Image");
+            const obj = createBaseObject('image', url || 'https://via.placeholder.com/300x200');
+            obj.width = 300;
+            obj.height = 200;
+            addObjectToSlide(obj);
+        }
+
+        function addShape(shapeType) {
+            const obj = createBaseObject('shape');
+            obj.backgroundColor = '#b7472a';
+            if(shapeType === 'circle') {
+                obj.borderRadius = '50%';
+                obj.width = 100;
+                obj.height = 100;
+            }
+            addObjectToSlide(obj);
+        }
+
+        function addQuizObject() {
+            const obj = createBaseObject('quiz', 'Вопрос: Столица Самарской области?');
+            obj.quizData = {
+                question: "Столица Самарской области?",
+                options: [
+                    { text: "Самара", correct: true },
+                    { text: "Тольятти", correct: false },
+                    { text: "Сызрань", correct: false }
+                ]
+            };
+            obj.width = 300;
+            obj.height = 150;
+            obj.backgroundColor = '#f0f0f0';
+            addObjectToSlide(obj);
+        }
+
+        function addPanoramaObject() {
+            const obj = createBaseObject('panorama');
+            obj.content = "Панорама Жигулевских гор";
+            obj.width = 400;
+            obj.height = 200;
+            obj.backgroundColor = '#333';
+            addObjectToSlide(obj);
+        }
+
+        function addDraggableObject() {
+            const obj = createBaseObject('draggable', 'Перетащи меня');
+            obj.isDraggable = true;
+            obj.backgroundColor = '#ffd700';
+            obj.width = 100;
+            obj.height = 100;
+            obj.textAlign = 'center';
+            obj.lineHeight = '100px';
+            addObjectToSlide(obj);
+        }
+
+        function addObjectToSlide(obj) {
+            project.slides[selectedSlideIndex].objects.push(obj);
+            selectedObjectId = obj.id;
+            renderCanvas();
+            updatePropertiesPanel();
+        }
+
+        function deleteSelectedObject() {
+            if (!selectedObjectId) return;
+            const slide = project.slides[selectedSlideIndex];
+            slide.objects = slide.objects.filter(o => o.id !== selectedObjectId);
+            selectedObjectId = null;
+            renderCanvas();
+            updatePropertiesPanel();
+        }
+
+        // --- CANVAS RENDERING & INTERACTION ---
+        function renderCanvas() {
+            const canvas = document.getElementById('slide-canvas');
+            canvas.innerHTML = '';
+            const slide = project.slides[selectedSlideIndex];
+
+            slide.objects.forEach(obj => {
+                const el = document.createElement('div');
+                el.className = `canvas-object ${obj.id === selectedObjectId ? 'selected' : ''}`;
+                el.style.left = obj.x + 'px';
+                el.style.top = obj.y + 'px';
+                el.style.width = obj.width + 'px';
+                el.style.height = obj.height + 'px';
+                el.style.backgroundColor = obj.backgroundColor;
+                el.style.color = obj.color;
+                if (obj.borderRadius) el.style.borderRadius = obj.borderRadius;
+                if (obj.textAlign) {
+                    el.style.textAlign = obj.textAlign;
+                    el.style.lineHeight = obj.height + 'px';
+                }
+
+                // Content Rendering based on type
+                if (obj.type === 'text' || obj.type === 'draggable') {
+                    el.innerText = obj.content;
+                    el.style.display = 'flex';
+                    el.style.alignItems = 'center';
+                    el.style.justifyContent = 'center';
+                    el.style.wordBreak = 'break-word';
+                    el.style.padding = '5px';
+                    el.style.lineHeight = 'normal';
+                } else if (obj.type === 'image') {
+                    const img = document.createElement('img');
+                    img.src = obj.content;
+                    img.style.width = '100%';
+                    img.style.height = '100%';
+                    img.style.objectFit = 'cover';
+                    img.style.pointerEvents = 'none'; // Let clicks pass to div
+                    el.appendChild(img);
+                } else if (obj.type === 'quiz') {
+                    el.innerHTML = `<div style="padding:5px; font-weight:bold;">${obj.quizData.question}</div>`;
+                    obj.quizData.options.forEach((opt, idx) => {
+                        const optEl = document.createElement('div');
+                        optEl.className = 'quiz-option';
+                        optEl.innerText = opt.text;
+                        optEl.onclick = (e) => {
+                            e.stopPropagation();
+                            if(opt.correct) {
+                                optEl.classList.add('correct');
+                                setTimeout(() => optEl.classList.remove('correct'), 1000);
+                            } else {
+                                optEl.classList.add('wrong');
+                                setTimeout(() => optEl.classList.remove('wrong'), 1000);
+                            }
+                        };
+                        el.appendChild(optEl);
+                    });
+                } else if (obj.type === 'panorama') {
+                    el.classList.add('panorama-view');
+                    const pImg = document.createElement('div');
+                    pImg.className = 'panorama-img';
+                    pImg.style.transform = `translateX(-${obj.panoramaOffset || 0}px)`;
+                    
+                    // Simple drag to pan logic for preview/edit
+                    let isPanning = false;
+                    let startX = 0;
+                    pImg.onmousedown = (e) => { isPanning = true; startX = e.clientX; };
+                    window.onmouseup = () => { isPanning = false; };
+                    window.onmousemove = (e) => {
+                        if(isPanning) {
+                            const delta = e.clientX - startX;
+                            obj.panoramaOffset = Math.max(0, Math.min(400, (obj.panoramaOffset||0) - delta));
+                            pImg.style.transform = `translateX(-${obj.panoramaOffset}px)`;
+                            startX = e.clientX;
+                            renderCanvas(); // Re-render to save state roughly
+                        }
+                    };
+                    el.appendChild(pImg);
+                }
+
+                // Selection Logic
+                el.onmousedown = (e) => {
+                    e.stopPropagation();
+                    selectedObjectId = obj.id;
+                    renderCanvas();
+                    updatePropertiesPanel();
+                    startDrag(e, obj, el);
+                };
+
+                canvas.appendChild(el);
+            });
+        }
+
+        function startDrag(e, obj, el) {
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const startLeft = obj.x;
+            const startTop = obj.y;
+
+            function onMouseMove(moveEvent) {
+                const dx = moveEvent.clientX - startX;
+                const dy = moveEvent.clientY - startY;
+                obj.x = startLeft + dx;
+                obj.y = startTop + dy;
+                
+                // Update DOM directly for performance
+                el.style.left = obj.x + 'px';
+                el.style.top = obj.y + 'px';
+                
+                // Update props panel live
+                document.getElementById('prop-x').value = Math.round(obj.x);
+                document.getElementById('prop-y').value = Math.round(obj.y);
+            }
+
+            function onMouseUp() {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+            }
+
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        }
+
+        // Click on empty canvas deselects
+        document.getElementById('slide-canvas').addEventListener('mousedown', (e) => {
+            if (e.target.id === 'slide-canvas') {
+                selectedObjectId = null;
+                renderCanvas();
+                updatePropertiesPanel();
+            }
+        });
+
+        // --- PROPERTIES PANEL ---
+        function updatePropertiesPanel() {
+            const objProps = document.getElementById('obj-properties');
+            const noObjMsg = document.getElementById('no-obj-msg');
+            const animProps = document.getElementById('anim-properties');
+
+            if (!selectedObjectId) {
+                objProps.style.display = 'none';
+                noObjMsg.style.display = 'block';
+                animProps.style.display = 'none';
+                return;
+            }
+
+            const obj = project.slides[selectedSlideIndex].objects.find(o => o.id === selectedObjectId);
+            if (!obj) return;
+
+            objProps.style.display = 'block';
+            noObjMsg.style.display = 'none';
+            animProps.style.display = 'block';
+
+            document.getElementById('prop-x').value = Math.round(obj.x);
+            document.getElementById('prop-y').value = Math.round(obj.y);
+            document.getElementById('prop-w').value = Math.round(obj.width);
+            document.getElementById('prop-h').value = Math.round(obj.height);
+            document.getElementById('prop-text').value = obj.content || '';
+            document.getElementById('prop-color').value = obj.color;
+            
+            document.getElementById('anim-duration').value = obj.animation.duration;
+            document.getElementById('anim-delay').value = obj.animation.delay;
+
+            drawBezierGraph();
+        }
+
+        function updateProp(key, value) {
+            if (!selectedObjectId) return;
+            const obj = project.slides[selectedSlideIndex].objects.find(o => o.id === selectedObjectId);
+            if (key === 'x' || key === 'y' || key === 'width' || key === 'height') {
+                obj[key] = parseInt(value);
+            } else {
+                obj[key] = value;
+            }
+            renderCanvas();
+        }
+
+        function updateAnimProp(key, value) {
+            if (!selectedObjectId) return;
+            const obj = project.slides[selectedSlideIndex].objects.find(o => o.id === selectedObjectId);
+            obj.animation[key] = parseInt(value);
+        }
+
+        // --- ANIMATION & KEYFRAMES ---
+        function addKeyframe() {
+            if (!selectedObjectId) return alert("Выберите объект");
+            const obj = project.slides[selectedSlideIndex].objects.find(o => o.id === selectedObjectId);
+            
+            // Add a keyframe at 50% time for demo
+            obj.animation.keyframes.push({
+                time: 50,
+                x: obj.x + 100, // Move right
+                y: obj.y,
+                scale: 1.2,
+                opacity: 1
+            });
+            
+            alert("Ключевой кадр добавлен (смещение +100px по X для демо). Настройте график ниже.");
+            renderKeyframeTrack();
+            obj.animation.bezier = { ...bezierControlPoints }; // Apply current curve
+        }
+
+        function clearAnimations() {
+            if (!selectedObjectId) return;
+            const obj = project.slides[selectedSlideIndex].objects.find(o => o.id === selectedObjectId);
+            obj.animation.keyframes = [];
+            renderKeyframeTrack();
+        }
+
+        function renderKeyframeTrack() {
+            const track = document.getElementById('keyframe-track');
+            if (!selectedObjectId) return;
+            const obj = project.slides[selectedSlideIndex].objects.find(o => o.id === selectedObjectId);
+            
+            track.innerHTML = '<div style="position:absolute; top:10px; left:10px; font-size:11px;">Время (0-100%)</div>';
+            
+            obj.animation.keyframes.forEach((kf, idx) => {
+                const dot = document.createElement('div');
+                dot.style.position = 'absolute';
+                dot.style.left = kf.time + '%';
+                dot.style.top = '20px';
+                dot.style.width = '10px';
+                dot.style.height = '10px';
+                dot.style.background = '#b7472a';
+                dot.style.borderRadius = '50%';
+                dot.style.cursor = 'pointer';
+                dot.title = `Кадр ${idx}: X=${kf.x}, Y=${kf.y}`;
+                dot.onclick = () => {
+                    // Simple edit prompt for demo
+                    const newTime = prompt("Время (0-100):", kf.time);
+                    if(newTime) {
+                        kf.time = parseInt(newTime);
+                        renderKeyframeTrack();
+                    }
+                };
+                track.appendChild(dot);
+            });
+        }
+
+        // --- BEZIER EDITOR ---
+        function initBezierEditor() {
+            const canvas = document.getElementById('bezier-canvas');
+            canvas.addEventListener('mousedown', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = (e.clientX - rect.left) / rect.width;
+                const y = 1 - (e.clientY - rect.top) / rect.height; // Invert Y
+                
+                // Simple logic: click sets control point 2
+                bezierControlPoints.x2 = Math.max(0, Math.min(1, x));
+                bezierControlPoints.y2 = Math.max(0, Math.min(1, y));
+                
+                // Sync with selected object if exists
+                if (selectedObjectId) {
+                    const obj = project.slides[selectedSlideIndex].objects.find(o => o.id === selectedObjectId);
+                    obj.animation.bezier = { ...bezierControlPoints };
+                }
+                
+                drawBezierGraph();
+            });
+        }
+
+        function drawBezierGraph() {
+            const canvas = document.getElementById('bezier-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.clearRect(0, 0, w, h);
+            
+            // Grid
+            ctx.strokeStyle = '#444';
+            ctx.beginPath();
+            ctx.moveTo(0, h); ctx.lineTo(w, 0); // Diagonal reference
+            ctx.stroke();
+
+            // Bezier Curve
+            ctx.strokeStyle = '#00ff00';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, h);
+            // Cubic Bezier: P0(0,h), P1(x1, y1), P2(x2, y2), P3(w, 0)
+            // Note: Canvas Y is inverted compared to graph Y
+            const p1x = bezierControlPoints.x1 * w;
+            const p1y = (1 - bezierControlPoints.y1) * h;
+            const p2x = bezierControlPoints.x2 * w;
+            const p2y = (1 - bezierControlPoints.y2) * h;
+
+            ctx.bezierCurveTo(p1x, p1y, p2x, p2y, w, 0);
+            ctx.stroke();
+
+            // Control Points
+            ctx.fillStyle = 'red';
+            ctx.fillRect(p2x - 2, p2y - 2, 4, 4);
+        }
+
+        function playAnimationPreview() {
+            if (!selectedObjectId) return alert("Выберите объект");
+            const obj = project.slides[selectedSlideIndex].objects.find(o => o.id === selectedObjectId);
+            const el = document.querySelector(`.canvas-object.selected`);
+            
+            if (!el || obj.animation.keyframes.length === 0) return alert("Нет ключевых кадров");
+
+            // Reset
+            el.style.transition = 'none';
+            el.style.transform = `translate(0,0) scale(1)`;
+            
+            // Force reflow
+            el.offsetHeight;
+
+            // Apply Animation
+            const kf = obj.animation.keyframes[0]; // Use first keyframe for simple preview
+            const duration = obj.animation.duration;
+            const bezier = obj.animation.bezier || bezierControlPoints;
+            
+            const cubicString = `cubic-bezier(${bezier.x1}, ${bezier.y1}, ${bezier.x2}, ${bezier.y2})`;
+            
+            el.style.transition = `transform ${duration}ms ${cubicString}`;
+            el.style.transform = `translate(${kf.x - obj.x}px, ${kf.y - obj.y}px) scale(${kf.scale || 1})`;
+        }
+
+        // --- FONT LOADING ---
+        function loadFont(input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const fontFace = new FontFace('CustomFont', e.target.result);
+                fontFace.load().then(function(loadedFace) {
+                    document.fonts.add(loadedFace);
+                    project.fonts.push({ name: 'CustomFont', data: e.target.result });
+                    alert("Шрифт загружен и применен к документу!");
+                    // Apply to all text objects
+                    project.slides.forEach(s => {
+                        s.objects.forEach(o => {
+                            if(o.type === 'text') {
+                                const el = document.getElementById('slide-canvas').children[0]; // Rough selection
+                                // In real app, re-render specific object
+                            }
+                        });
+                    });
+                    document.body.style.fontFamily = 'CustomFont, sans-serif';
+                });
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // --- SAVE / LOAD ---
+        function saveProject() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(project));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "route_scenario.json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+
+        function loadProject(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    project = JSON.parse(e.target.result);
+                    selectedSlideIndex = 0;
+                    renderSlideNav();
+                    renderCanvas();
+                    alert("Проект загружен!");
+                } catch (err) {
+                    alert("Ошибка чтения файла");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- PREVIEW MODE ---
+        let previewIndex = 0;
+        function startPreview() {
+            const modal = document.getElementById('preview-modal');
+            const content = document.getElementById('preview-slide');
+            modal.style.display = 'flex';
+            previewIndex = 0;
+            showPreviewSlide(previewIndex);
+        }
+
+        function showPreviewSlide(index) {
+            const content = document.getElementById('preview-slide');
+            content.innerHTML = '';
+            if (index >= project.slides.length) {
+                content.innerHTML = '<h1 style="color:white; text-align:center; margin-top:200px;">Конец маршрута</h1>';
+                return;
+            }
+
+            const slide = project.slides[index];
+            // Apply transition logic simply via CSS classes if needed, skipping for brevity
+            
+            slide.objects.forEach(obj => {
+                const el = document.createElement('div');
+                el.style.position = 'absolute';
+                el.style.left = obj.x + 'px';
+                el.style.top = obj.y + 'px';
+                el.style.width = obj.width + 'px';
+                el.style.height = obj.height + 'px';
+                el.style.backgroundColor = obj.backgroundColor;
+                el.style.color = obj.color;
+                el.style.pointerEvents = 'auto'; // Enable interaction
+
+                if (obj.type === 'text' || obj.type === 'draggable') {
+                    el.innerText = obj.content;
+                    el.style.display = 'flex';
+                    el.style.alignItems = 'center';
+                    el.style.justifyContent = 'center';
+                    if(obj.isDraggable) {
+                        el.style.cursor = 'move';
+                        makeDraggableInPreview(el);
+                    }
+                } else if (obj.type === 'image') {
+                    const img = document.createElement('img');
+                    img.src = obj.content;
+                    img.style.width = '100%'; height = '100%';
+                    el.appendChild(img);
+                } else if (obj.type === 'quiz') {
+                    el.innerHTML = `<div style="padding:5px; font-weight:bold; color:#000;">${obj.quizData.question}</div>`;
+                    obj.quizData.options.forEach(opt => {
+                        const optEl = document.createElement('div');
+                        optEl.className = 'quiz-option';
+                        optEl.style.color = '#000';
+                        optEl.innerText = opt.text;
+                        optEl.onclick = (e) => {
+                            e.stopPropagation();
+                            if(opt.correct) optEl.classList.add('correct');
+                            else optEl.classList.add('wrong');
+                        };
+                        el.appendChild(optEl);
+                    });
+                } else if (obj.type === 'panorama') {
+                    el.classList.add('panorama-view');
+                    const pImg = document.createElement('div');
+                    pImg.className = 'panorama-img';
+                    el.appendChild(pImg);
+                    // Add simple mouse move parallax
+                    el.onmousemove = (e) => {
+                        const rect = el.getBoundingClientRect();
+                        const x = (e.clientX - rect.left) / rect.width;
+                        pImg.style.transform = `translateX(-${x * 200}px)`;
+                    };
+                }
+
+                content.appendChild(el);
+            });
+        }
+
+        function makeDraggableInPreview(el) {
+            let isDown = false;
+            el.onmousedown = () => isDown = true;
+            el.onmouseup = () => isDown = false;
+            el.onmouseleave = () => isDown = false;
+            el.onmousemove = (e) => {
+                if(!isDown) return;
+                e.preventDefault();
+                // Simple move logic relative to parent
+                // In full version, calculate offsets properly
+            };
+        }
+
+        function closePreview() {
+            document.getElementById('preview-modal').style.display = 'none';
+        }
+
+        // Navigation in preview with keys
+        document.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('preview-modal');
+            if (modal.style.display === 'flex') {
+                if (e.key === 'ArrowRight' || e.key === ' ') {
+                    previewIndex++;
+                    showPreviewSlide(previewIndex);
+                } else if (e.key === 'ArrowLeft') {
+                    previewIndex = Math.max(0, previewIndex - 1);
+                    showPreviewSlide(previewIndex);
+                } else if (e.key === 'Escape') {
+                    closePreview();
+                }
+            }
+        });
+
+        function renderSlideNav() {
+            const nav = document.getElementById('slide-nav');
+            nav.innerHTML = '';
+            project.slides.forEach((slide, idx) => {
+                const thumb = document.createElement('div');
+                thumb.className = `slide-thumb ${idx === selectedSlideIndex ? 'active' : ''}`;
+                thumb.innerHTML = `<span>${idx + 1}</span>`;
+                thumb.onclick = () => selectSlide(idx);
+                nav.appendChild(thumb);
+            });
+        }
+
+        // Formatting helpers
+        function formatBold() { alert("Функция жирного шрифта (требует выделения текста, в прототипе применяется ко всему объекту)"); }
+        function formatItalic() { alert("Функция курсива"); }
+
+        // Start
+        init();
+
+    </script>
+</body>
+</html>
